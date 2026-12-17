@@ -7,25 +7,33 @@ class CodeMonitRateLimiter {
      */
     constructor(config) {
         this.errorMessage = config.errorMessage;
-        this.rateLimiter = new RateLimiter(config);
+        this.tokensPerInterval = config.tokensPerInterval;
+        this.interval = config.interval;
+        this.limiters = new Map(); // per-IP limiters
+    }
+
+    _getLimiter(key) {
+        if (!this.limiters.has(key)) {
+            this.limiters.set(key, new RateLimiter({
+                tokensPerInterval: this.tokensPerInterval,
+                interval: this.interval,
+            }));
+        }
+        return this.limiters.get(key);
     }
 
     /**
-     * Callback for pass
-     * @callback passCB
-     * @param {object} err Too many requests
-     */
-
-    /**
      * Should the request be passed through
-     * @param {passCB} callback Callback function to call with decision
+     * @param {function} callback Callback function
      * @param {number} num Number of tokens to remove
-     * @returns {Promise<boolean>} Should the request be allowed?
+     * @param {string} clientKey Unique key (e.g. IP address)
+     * @returns {Promise<boolean>}
      */
-    async pass(callback, num = 1) {
-        const remainingRequests = await this.removeTokens(num);
-        log.info("rate-limit", "remaining requests: " + remainingRequests);
-        if (remainingRequests < 0) {
+    async pass(callback, num = 1, clientKey = "global") {
+        const limiter = this._getLimiter(clientKey);
+        const remaining = await limiter.removeTokens(num);
+        log.debug("rate-limit", `${clientKey} remaining: ${remaining}`);
+        if (remaining < 0) {
             if (callback) {
                 callback({
                     ok: false,
@@ -38,33 +46,31 @@ class CodeMonitRateLimiter {
     }
 
     /**
-     * Remove a given number of tokens
-     * @param {number} num Number of tokens to remove
-     * @returns {Promise<number>} Number of remaining tokens
+     * Remove tokens from a specific key
+     * @param {number} num
+     * @param {string} clientKey
+     * @returns {Promise<number>}
      */
-    async removeTokens(num = 1) {
-        return await this.rateLimiter.removeTokens(num);
+    async removeTokens(num = 1, clientKey = "global") {
+        return await this._getLimiter(clientKey).removeTokens(num);
     }
 }
 
 const loginRateLimiter = new CodeMonitRateLimiter({
     tokensPerInterval: 20,
     interval: "minute",
-    fireImmediately: true,
     errorMessage: "Too frequently, try again later."
 });
 
 const apiRateLimiter = new CodeMonitRateLimiter({
     tokensPerInterval: 60,
     interval: "minute",
-    fireImmediately: true,
     errorMessage: "Too frequently, try again later."
 });
 
 const twoFaRateLimiter = new CodeMonitRateLimiter({
     tokensPerInterval: 30,
     interval: "minute",
-    fireImmediately: true,
     errorMessage: "Too frequently, try again later."
 });
 

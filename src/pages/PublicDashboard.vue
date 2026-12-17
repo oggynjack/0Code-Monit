@@ -1066,60 +1066,101 @@ export default {
 </script>
 
 <style scoped>
-/* Dark Mode */
-.dark-mode {
-    background: #1a1a2e;
-    color: #eee;
+/* Design tokens */
+.public-dashboard {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface2: #f8f9fb;
+    --border: #e5e7eb;
+    --border2: #d1d5db;
+    --text: #111827;
+    --text2: #6b7280;
+    --text3: #9ca3af;
+    --accent: #0097a7;
+    --accent2: #007d8a;
+    --accent-glow: rgba(0, 151, 167, 0.1);
+    --shadow: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
     min-height: 100vh;
+    transition: background 0.4s var(--ease), color 0.4s var(--ease);
+}
+
+/* Dark mode */
+.dark-mode {
+    --bg: #0a0e14;
+    --surface: #151b25;
+    --surface2: #1a2230;
+    --border: #1e2a3a;
+    --border2: #263244;
+    --text: #e5e7eb;
+    --text2: #9ca3af;
+    --text3: #6b7280;
+    --accent: #00d4e6;
+    --accent2: #0097a7;
+    --accent-glow: rgba(0, 212, 230, 0.1);
+    --shadow: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+    background: var(--bg);
+    color: var(--text);
 }
 
 .dark-mode .card {
-    background: #16213e;
-    border-color: #0f3460;
-    color: #eee;
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
 }
 
 .dark-mode .table {
-    color: #eee;
+    color: var(--text);
 }
 
 .dark-mode .table-hover tbody tr:hover {
-    background: #0f3460;
+    background: var(--surface2);
 }
 
 .dark-mode .form-control,
 .dark-mode .form-select {
-    background: #0f3460;
-    border-color: #0f3460;
-    color: #eee;
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--text);
 }
 
 .dark-mode .custom-modal-content {
-    background: #16213e;
-    color: #eee;
+    background: var(--surface);
+    color: var(--text);
 }
 
 .dark-mode .custom-modal-header {
-    border-bottom-color: #0f3460;
+    border-bottom-color: var(--border);
 }
 
 /* General look tweaks */
-.card { border-radius: 8px; }
+.card { border-radius: var(--radius); border: 1px solid var(--border); }
 .navbar .btn { border-radius: 8px; }
 .btn-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 10px; }
 .monitor-table thead th { background: #f8f9fc; }
 
 /* Modern navbar */
-.modern-navbar { position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.08); background: linear-gradient(135deg,#0d6efd,#6610f2); box-shadow: 0 4px 24px rgba(0,0,0,0.2); }
+.modern-navbar { position: sticky; top: 0; z-index: 100; backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); background: rgba(255,255,255,0.8); border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
+.dark-mode .modern-navbar { background: rgba(10, 14, 20, 0.85); }
 .brand-text { font-weight: 700; letter-spacing: .2px; background: linear-gradient(135deg,#fff,#e2e8f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .free-badge { background: linear-gradient(135deg, #22c55e, #16a34a); border: none; }
 
 /* Stats Cards */
 .stats-card {
-    transition: all 0.3s ease;
-    border: none;
+    transition: all 0.3s var(--ease);
+    border: 1px solid var(--border);
     overflow: hidden;
     position: relative;
+    background: var(--surface);
 }
 
 .stats-card::before {
@@ -1128,13 +1169,13 @@ export default {
     top: 0;
     left: 0;
     width: 100%;
-    height: 4px;
-    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
 }
 
 .stats-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
 }
 
 .stats-card-success::before {

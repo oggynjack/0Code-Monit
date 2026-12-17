@@ -105,6 +105,8 @@ const { initBackgroundJobs, stopBackgroundJobs } = require("./jobs");
 const { loginRateLimiter, twoFaRateLimiter } = require("./rate-limiter");
 
 const { apiAuth } = require("./auth");
+const { uploadContentTypeGuard } = require("./upload-guard");
+const { csrfProtection } = require("./csrf-guard");
 const { login } = require("./auth");
 const passwordHash = require("./password-hash");
 
@@ -159,8 +161,25 @@ app.use(function (req, res, next) {
         res.setHeader("X-Frame-Options", "SAMEORIGIN");
     }
     res.removeHeader("X-Powered-By");
+    // Security headers
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    // CSP: allow inline styles (Vue needs it), websocket for live data, and img from data: + self
+    res.setHeader("Content-Security-Policy", [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: http: https:",
+        "font-src 'self' data:",
+        "connect-src 'self' ws: wss: http: https:",
+        "frame-ancestors 'self'",
+    ].join("; "));
     next();
 });
+
+// CSRF protection for state-changing requests
+app.use(csrfProtection);
 
 /**
  * Show Setup Page
@@ -307,8 +326,12 @@ if (hostname in StatusPage.domainMappingList) {
         enableBrotli: true,
     }));
 
-    // ./data/upload
-    app.use("/upload", express.static(Database.uploadDir));
+    // ./data/upload — public for logos, but block dangerous file types
+    app.use("/upload", uploadContentTypeGuard);
+        app.use("/upload", express.static(Database.uploadDir, {
+            dotfiles: "deny",
+            index: false,
+        }));
 
     app.get("/.well-known/change-password", async (_, response) => {
         response.redirect("https://github.com/oggynjack/0Code-Monit/wiki/Reset-Password-via-CLI");
@@ -343,13 +366,19 @@ if (hostname in StatusPage.domainMappingList) {
     }
 
     // Universal Route Handler, must be at the end of all express routes.
-    app.get("*", async (_request, response) => {
-        if (_request.originalUrl.startsWith("/upload/")) {
-            response.status(404).send("File not found.");
-        } else {
-            response.send(server.indexHTML);
-        }
-    });
+        app.get("*", async (_request, response) => {
+            if (_request.originalUrl.startsWith("/upload/")) {
+                response.status(404).send("File not found.");
+            } else if (_request.originalUrl.startsWith("/api/")) {
+                response.status(404).json({
+                    ok: false,
+                    msg: "API route not found",
+                    path: _request.originalUrl,
+                });
+            } else {
+                response.send(server.indexHTML);
+            }
+        });
 
     log.debug("server", "Adding socket handler");
     io.on("connection", async (socket) => {
@@ -433,7 +462,7 @@ if (hostname in StatusPage.domainMappingList) {
             }
 
             // Login Rate Limit
-            if (!await loginRateLimiter.pass(callback)) {
+            if (!await loginRateLimiter.pass(callback, 1, clientIP)) {
                 log.info("auth", `Too many failed requests for user ${data.username}. IP=${clientIP}`);
                 return;
             }
@@ -504,7 +533,7 @@ if (hostname in StatusPage.domainMappingList) {
 
         socket.on("logout", async (callback) => {
             // Rate Limit
-            if (!await loginRateLimiter.pass(callback)) {
+            if (!await loginRateLimiter.pass(callback, 1, clientIP)) {
                 return;
             }
 
@@ -518,7 +547,7 @@ if (hostname in StatusPage.domainMappingList) {
 
         socket.on("prepare2FA", async (currentPassword, callback) => {
             try {
-                if (!await twoFaRateLimiter.pass(callback)) {
+                if (!await twoFaRateLimiter.pass(callback, 1, clientIP)) {
                     return;
                 }
 
@@ -568,7 +597,7 @@ let uri = `otpauth://totp/0Code%20Monit:${user.username}?secret=${encodedSecret}
             const clientIP = await server.getClientIP(socket);
 
             try {
-                if (!await twoFaRateLimiter.pass(callback)) {
+                if (!await twoFaRateLimiter.pass(callback, 1, clientIP)) {
                     return;
                 }
 
@@ -601,7 +630,7 @@ let uri = `otpauth://totp/0Code%20Monit:${user.username}?secret=${encodedSecret}
             const clientIP = await server.getClientIP(socket);
 
             try {
-                if (!await twoFaRateLimiter.pass(callback)) {
+                if (!await twoFaRateLimiter.pass(callback, 1, clientIP)) {
                     return;
                 }
 

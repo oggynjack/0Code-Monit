@@ -27,6 +27,8 @@ const { CookieJar } = require("tough-cookie");
 const { HttpsCookieAgent } = require("http-cookie-agent/http");
 const https = require("https");
 const http = require("http");
+// lazy lookup (avoids circular dependency at load time)
+const getCMS = () => require("../0Code-Monit-server").CodeMonitServer;
 
 const rootCertificates = rootCertificatesFingerprints();
 
@@ -84,7 +86,7 @@ class Monitor extends BeanModel {
         let screenshot = null;
 
         if (this.type === "real-browser") {
-            screenshot = "/screenshots/" + jwt.sign(this.id, CodeMonitServer.getInstance().jwtSecret) + ".png";
+            screenshot = "/screenshots/" + jwt.sign(this.id, getCMS().getInstance().jwtSecret) + ".png";
         }
 
         const path = preloadData.paths.get(this.id) || [];
@@ -861,10 +863,10 @@ class Monitor extends BeanModel {
                     bean.status = UP;
                     bean.ping = dayjs().valueOf() - startTime;
 
-                } else if (this.type in CodeMonitServer.monitorTypeList) {
+                } else if (this.type in getCMS().monitorTypeList) {
                     let startTime = dayjs().valueOf();
-                    const monitorType = CodeMonitServer.monitorTypeList[this.type];
-                    await monitorType.check(this, bean, CodeMonitServer.getInstance());
+                    const monitorType = getCMS().monitorTypeList[this.type];
+                    await monitorType.check(this, bean, getCMS().getInstance());
                     if (!bean.ping) {
                         bean.ping = dayjs().valueOf() - startTime;
                     }
@@ -947,7 +949,7 @@ class Monitor extends BeanModel {
                 log.debug("monitor", `[${this.name}] apicache clear`);
                 apicache.clear();
 
-                await CodeMonitServer.getInstance().sendMaintenanceListByUserID(this.user_id);
+                await getCMS().getInstance().sendMaintenanceListByUserID(this.user_id);
 
             } else {
                 bean.important = false;
@@ -1023,7 +1025,7 @@ class Monitor extends BeanModel {
                 await beat();
             } catch (e) {
                 console.trace(e);
-                CodeMonitServer.errorLog(e, false);
+                getCMS().errorLog(e, false);
                 log.error("monitor", "Please report to https://github.com/oggynjack/0Code-Monit/issues");
 
                 if (! this.isStop) {
@@ -1350,8 +1352,8 @@ class Monitor extends BeanModel {
                     }
 
                     // Also provide the time in server timezone
-                    heartbeatJSON["timezone"] = await CodeMonitServer.getInstance().getTimezone();
-                    heartbeatJSON["timezoneOffset"] = CodeMonitServer.getInstance().getTimezoneOffset();
+                    heartbeatJSON["timezone"] = await getCMS().getInstance().getTimezone();
+                    heartbeatJSON["timezoneOffset"] = getCMS().getInstance().getTimezoneOffset();
                     heartbeatJSON["localDateTime"] = dayjs.utc(heartbeatJSON["time"]).tz(heartbeatJSON["timezone"]).format(SQL_DATETIME_FORMAT);
 
                     await Notification.send(JSON.parse(notification.config), msg, monitor.toJSON(preloadData, false), heartbeatJSON);
@@ -1488,7 +1490,7 @@ class Monitor extends BeanModel {
         `, [ monitorID ]);
 
         for (const maintenanceID of maintenanceIDList) {
-            const maintenance = await CodeMonitServer.getInstance().getMaintenance(maintenanceID);
+            const maintenance = await getCMS().getInstance().getMaintenance(maintenanceID);
             if (maintenance && await maintenance.isUnderMaintenance()) {
                 return true;
             }

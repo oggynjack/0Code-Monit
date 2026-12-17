@@ -1,52 +1,34 @@
 <template>
     <transition ref="tableContainer" name="slide-fade" appear>
         <div v-if="$route.name === 'DashboardHome'">
-            <h1 class="mb-3">
-                {{ $t("Quick Stats") }}
-            </h1>
+            <h1 class="page-title">{{ $t("Quick Stats") }}</h1>
 
-            <div class="shadow-box big-padding text-center mb-4">
-                <div class="row">
-                    <div class="col">
-                        <h3>{{ $t("Up") }}</h3>
-                        <span
-                            class="num"
-                            :class="$root.stats.up === 0 && 'text-secondary'"
-                        >
-                            {{ $root.stats.up }}
-                        </span>
-                    </div>
-                    <div class="col">
-                        <h3>{{ $t("Down") }}</h3>
-                        <span
-                            class="num"
-                            :class="$root.stats.down > 0 ? 'text-danger' : 'text-secondary'"
-                        >
-                            {{ $root.stats.down }}
-                        </span>
-                    </div>
-                    <div class="col">
-                        <h3>{{ $t("Maintenance") }}</h3>
-                        <span
-                            class="num"
-                            :class="$root.stats.maintenance > 0 ? 'text-maintenance' : 'text-secondary'"
-                        >
-                            {{ $root.stats.maintenance }}
-                        </span>
-                    </div>
-                    <div class="col">
-                        <h3>{{ $t("Unknown") }}</h3>
-                        <span class="num text-secondary">{{ $root.stats.unknown }}</span>
-                    </div>
-                    <div class="col">
-                        <h3>{{ $t("pauseDashboardHome") }}</h3>
-                        <span class="num text-secondary">{{ $root.stats.pause }}</span>
-                    </div>
+            <div class="stat-cards">
+                <div class="stat-card up">
+                    <div class="stat-label">{{ $t("Up") }}</div>
+                    <span class="num">{{ $root.stats.up }}</span>
+                </div>
+                <div class="stat-card down">
+                    <div class="stat-label">{{ $t("Down") }}</div>
+                    <span class="num">{{ $root.stats.down }}</span>
+                </div>
+                <div class="stat-card maintenance">
+                    <div class="stat-label">{{ $t("Maintenance") }}</div>
+                    <span class="num">{{ $root.stats.maintenance }}</span>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">{{ $t("Unknown") }}</div>
+                    <span class="num">{{ $root.stats.unknown }}</span>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">{{ $t("pauseDashboardHome") }}</div>
+                    <span class="num">{{ $root.stats.pause }}</span>
                 </div>
             </div>
 
-            <div class="shadow-box table-shadow-box" style="overflow-x: hidden;">
-                <div class="mb-3 text-end">
+            <div class="events-panel">
+                <div class="events-header">
+                    <h3>{{ $t("Important Events") }}</h3>
                     <button
                         class="btn btn-sm btn-outline-danger"
                         :disabled="clearingAllEvents"
@@ -268,25 +250,128 @@ export default {
 <style lang="scss" scoped>
 @import "../assets/vars";
 
-.num {
-    font-size: 30px;
-    color: $primary;
-    font-weight: bold;
-    display: block;
+.page-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
 }
 
-.shadow-box {
+/* Stat cards */
+.stat-cards {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 12px;
     padding: 20px;
+    text-align: center;
+    transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+
+.dark .stat-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+
+.stat-card .stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text2, #6b7280);
+    margin-bottom: 8px;
+}
+
+.stat-card .num {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.stat-card.up .num { color: #10b981; }
+.stat-card.down .num { color: #ef4444; }
+.stat-card.maintenance .num { color: #8b5cf6; }
+.stat-card.neutral .num { color: var(--text3, #9ca3af); }
+
+/* Events table */
+.events-panel {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 12px;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.events-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.events-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
 }
 
 table {
     font-size: 14px;
+    width: 100%;
 
-    tr {
-        transition: all ease-in-out 0.2ms;
+    thead th {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text3, #9ca3af);
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border, #e5e7eb);
     }
 
-    @media (max-width: 550px) {
+    tbody tr {
+        transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+        background: var(--surface2, #f8f9fb);
+    }
+
+    td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border, #e5e7eb);
+        color: var(--text, #111827);
+    }
+
+    td a {
+        color: var(--accent, #0097a7);
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    td a:hover {
+        text-decoration: underline;
+    }
+}
+
+@media screen and (max-width: 550px) {
+    .stat-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    table {
         table-layout: fixed;
         overflow-wrap: break-word;
     }
@@ -295,12 +380,6 @@ table {
 @media screen and (max-width: 1280px) {
     .name-column {
         min-width: 150px;
-    }
-}
-
-@media screen and (min-aspect-ratio: 4/3) {
-    .name-column {
-        min-width: 200px;
     }
 }
 </style>

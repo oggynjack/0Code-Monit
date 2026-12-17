@@ -99,19 +99,14 @@ class PublicMonitorWorker {
                 const overdueMs  = now - lastCheck;
 
                 if (overdueMs >= intervalMs - 500) {
-                    // Skip if more than 2× overdue — this monitor is already too far behind;
-                    // run it now as a catch-up in the SAME tick batch but weighted to the back
-                    // via median interval deduction, so faster monitors go first.
-                    m._overdueMs = overdueMs;
-                    due.push(m);
+                    due.push({ monitor: m, overdueMs });
                 }
             }
 
             if (due.length === 0) return;
 
-            // Sort: most overdue first, so chronic-failing monitors get fresh status
-            // sooner rather than later.
-            due.sort((a, b) => (b._overdueMs || 0) - (a._overdueMs || 0));
+            // Sort: most overdue first
+            due.sort((a, b) => (b.overdueMs || 0) - (a.overdueMs || 0));
 
             log.debug("public-worker", `Tick: ${due.length} monitor(s) due; concurrency limit = ${this.CONCURRENCY_LIMIT}`);
 
@@ -142,13 +137,19 @@ class PublicMonitorWorker {
             };
 
             // Yield one promise per due monitor, but only this.CONCURRENCY_LIMIT run at once.
-            const tasks = due.map((m) => () => this.checkMonitor(m).catch((e) => {
-                log.error("public-worker", `Check failed for ${m.url}: ${e?.message || String(e)}`);
+            const tasks = due.map((d) => () => this.checkMonitor(d.monitor).catch((e) => {
+                log.error("public-worker", `Check failed for ${d.monitor?.url || "unknown"}: ${e?.message || String(e)}`);
             }));
             await Promise.all(tasks.map(next));
         } catch (e) {
-            log.error("public-worker", `Scheduler error: ${e?.message || String(e)}`);
-        }
+                    // Guard against undefined/null throws from libraries
+                    if (e == null) {
+                        e = new Error("Unknown scheduler error (caught value was null/undefined)");
+                    }
+                    const errMsg = (e instanceof Error) ? e.message : String(e);
+                    const errStack = (e instanceof Error && e.stack) ? e.stack.split("\n").slice(0, 3).join(" | ") : "no stack";
+                    log.error("public-worker", `Scheduler error: ${errMsg} [code=${e.code || "none"}] [stack=${errStack}]`);
+                }
     }
 
     async checkMonitor(m) {

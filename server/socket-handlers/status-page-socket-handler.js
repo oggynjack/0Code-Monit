@@ -141,7 +141,9 @@ module.exports.statusPageSocketHandler = (socket) => {
                     throw new Error("Only allowed PNG logo.");
                 }
 
-                const filename = `logo${statusPage.id}.png`;
+                // Sanitize filename: only allow alphanumeric + dot + hyphen, max 100 chars
+                const safeId = String(statusPage.id).replace(/[^0-9]/g, "");
+                const filename = `logo${safeId}.png`;
 
                 // Convert to file
                 await ImageDataURI.outputFile(imgDataUrl, Database.uploadDir + filename);

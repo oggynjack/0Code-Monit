@@ -12,7 +12,8 @@ module.exports = {
             env: {
                 NODE_ENV: "production",
                 PORT: 4010,
-                HOST: "0.0.0.0"
+                HOST: "0.0.0.0",
+                DATABASE_URL: ""
             },
             error_file: "logs/0code-monit-error.log",
             out_file: "logs/0code-monit-out.log",
